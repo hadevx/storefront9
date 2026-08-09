@@ -1,0 +1,276 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+   Foundations
+   ========================================================================== */
+
+@layer base {
+  :root {
+    --nav-h: 4.5rem;
+    --grain: 0.035;
+  }
+
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    /* Lenis drives scrolling; native smooth scroll would fight it. */
+    scroll-behavior: auto;
+  }
+
+  body {
+    @apply bg-paper font-body text-ink antialiased;
+    font-synthesis-weight: none;
+    text-rendering: optimizeLegibility;
+    overscroll-behavior-y: none;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-sans font-medium text-ink;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    @apply bg-ink text-paper;
+  }
+
+  /* A slim scrollbar keeps the page edge quiet on desktop. */
+  ::-webkit-scrollbar {
+    width: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-paper;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply rounded-pill bg-ink-line;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-ink-faint;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-ink ring-offset-2 ring-offset-paper;
+  }
+
+  /* Lenis stops running while the cart drawer or menu locks the page. */
+  html.lenis-stopped body {
+    overflow: hidden;
+  }
+}
+
+/* ==========================================================================
+   Layout primitives
+   ========================================================================== */
+
+@layer components {
+  .shell {
+    @apply mx-auto w-full max-w-shell px-gutter;
+  }
+
+  .section {
+    @apply py-section;
+  }
+
+  .eyebrow {
+    @apply font-mono text-micro uppercase text-ink-faint;
+  }
+
+  .hairline {
+    @apply border-t border-ink-line;
+  }
+
+  /* --- Buttons ----------------------------------------------------------- */
+
+  .btn {
+    @apply relative inline-flex select-none items-center justify-center gap-2 overflow-hidden
+      rounded-pill px-7 py-3.5 text-sm font-medium transition-colors duration-300 ease-smooth
+      disabled:pointer-events-none disabled:opacity-40;
+  }
+
+  /* The label sits above the sliding fill added by ::after. */
+  .btn > * {
+    @apply relative z-10;
+  }
+
+  .btn::after {
+    content: "";
+    @apply absolute inset-0 z-0 translate-y-full rounded-pill transition-transform duration-500 ease-smooth;
+  }
+
+  .btn:hover::after {
+    @apply translate-y-0;
+  }
+
+  .btn-primary {
+    @apply bg-ink text-paper;
+  }
+  .btn-primary::after {
+    @apply bg-ink-muted;
+  }
+
+  .btn-ghost {
+    @apply border border-ink-line bg-transparent text-ink;
+  }
+  .btn-ghost::after {
+    @apply bg-ink;
+  }
+  .btn-ghost:hover {
+    @apply text-paper;
+  }
+
+  .btn-light {
+    @apply bg-paper text-ink;
+  }
+  .btn-light::after {
+    @apply bg-paper-deep;
+  }
+
+  .btn-sm {
+    @apply px-5 py-2.5 text-xs;
+  }
+
+  /* --- Form fields ------------------------------------------------------- */
+
+  .field {
+    @apply w-full rounded-2xl border border-ink-line bg-paper-pure px-4 py-3.5 text-sm text-ink
+      transition duration-300 ease-smooth placeholder:text-ink-faint
+      focus:border-ink focus:outline-none focus:ring-0;
+  }
+
+  .field-label {
+    @apply mb-2 block font-mono text-micro uppercase text-ink-faint;
+  }
+
+  /* --- Links ------------------------------------------------------------- */
+
+  /* Underline that wipes in from the left on hover. */
+  .link-wipe {
+    @apply relative inline-block;
+  }
+  .link-wipe::after {
+    content: "";
+    @apply absolute -bottom-0.5 left-0 h-px w-full origin-right scale-x-0 bg-current
+      transition-transform duration-500 ease-smooth;
+  }
+  .link-wipe:hover::after {
+    @apply origin-left scale-x-100;
+  }
+
+  /* --- Surfaces ---------------------------------------------------------- */
+
+  .card {
+    @apply overflow-hidden rounded-card bg-paper-pure;
+  }
+
+  /* `block` matters: .media is often an <a>, and an inline element ignores
+     aspect-ratio, which collapses the frame to nothing. */
+  .media {
+    @apply relative block overflow-hidden bg-paper-deep;
+  }
+
+  .media img {
+    @apply h-full w-full object-cover;
+  }
+
+  /* Every product/editorial image shares one hover language. The transition is
+     scoped to .media-zoom on purpose — parallax images inside .media are moved
+     per frame, and a transform transition would smear them behind the scroll. */
+  .media-zoom img {
+    @apply transition-transform duration-[1.2s] ease-smooth;
+    will-change: transform;
+  }
+
+  .media-zoom:hover img {
+    @apply scale-[1.04];
+  }
+
+  .skeleton {
+    @apply relative overflow-hidden bg-paper-deep;
+  }
+  .skeleton::after {
+    content: "";
+    @apply absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r
+      from-transparent via-white/60 to-transparent;
+  }
+}
+
+/* ==========================================================================
+   Utilities
+   ========================================================================== */
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+
+  /* Masks a heading so its lines can slide up from behind a clean edge. */
+  .clip-line {
+    clip-path: inset(0 0 -0.25em 0);
+  }
+
+  .grain::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    opacity: var(--grain);
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/></filter><rect width='140' height='140' filter='url(%23n)'/></svg>");
+  }
+
+  .edge-fade {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+/* ==========================================================================
+   Motion
+   ========================================================================== */
+
+/* SplitType writes these wrappers; the mask lives on the parent so descenders
+   are not clipped mid-animation. */
+.split-line {
+  overflow: hidden;
+  display: block;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+.split-line-inner {
+  display: block;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Toast styling, so notifications match the rest of the surface language. */
+.Toastify__toast {
+  @apply rounded-2xl font-body text-sm;
+}
