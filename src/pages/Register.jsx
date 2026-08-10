@@ -11,12 +11,31 @@ import { setUserInfo } from "../redux/slices/authSlice";
 import { registerUserSchema } from "../schema/userSchema";
 
 const FIELDS = [
-  { key: "name", label: "Full name", type: "text", autoComplete: "name", placeholder: "Layla Al-Sabah" },
-  { key: "email", label: "Email", type: "email", autoComplete: "email", placeholder: "you@email.com" },
+  {
+    key: "name",
+    label: "Full name",
+    type: "text",
+    autoComplete: "name",
+    placeholder: "Layla Al-Sabah",
+  },
+  {
+    key: "email",
+    label: "Email",
+    type: "email",
+    autoComplete: "email",
+    placeholder: "you@email.com",
+  },
   { key: "phone", label: "Phone", type: "tel", autoComplete: "tel", placeholder: "8 digits" },
   {
     key: "password",
     label: "Password",
+    type: "password",
+    autoComplete: "new-password",
+    placeholder: "At least 6 characters",
+  },
+  {
+    key: "confirmPassword",
+    label: "Confirm Password",
     type: "password",
     autoComplete: "new-password",
     placeholder: "At least 6 characters",
@@ -30,8 +49,7 @@ export default function Register() {
   const [form, setForm] = useState({ name: "", email: "", phone: "", password: "" });
   const [register, { isLoading }] = useRegisterUserMutation();
 
-  const set = (key) => (event) =>
-    setForm((current) => ({ ...current, [key]: event.target.value }));
+  const set = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
 
   const submit = async (event) => {
     event.preventDefault();
@@ -66,8 +84,7 @@ export default function Register() {
               Sign in
             </Link>
           </>
-        }
-      >
+        }>
         <form onSubmit={submit} className="space-y-5">
           {FIELDS.map((field) => (
             <div key={field.key}>
