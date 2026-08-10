@@ -56,6 +56,13 @@ export function usePayment(cartItems, userAddress, paymentMethod, deliveryStatus
   const [checkStock, { isLoading: loadingCheck }] = useCheckStockMutation();
   const [exchangeRate, setExchangeRate] = useState(FALLBACK_KWD_TO_USD);
 
+  // Set the moment an order exists. Checkout sends the customer back to the bag
+  // whenever the cart is empty, and clearing the cart triggers exactly that
+  // while the page transition still has the outgoing checkout mounted — which
+  // replaced the order route with /cart. This flag lets checkout tell "empty
+  // because nothing was added" apart from "empty because it was just ordered".
+  const [placedOrderId, setPlacedOrderId] = useState(null);
+
   const itemsPrice = useMemo(() => cartSubtotal(cartItems), [cartItems]);
   const shippingPrice = shippingFeeOf(deliveryStatus);
   const totalAmount = itemsPrice + shippingPrice;
@@ -109,9 +116,12 @@ export function usePayment(cartItems, userAddress, paymentMethod, deliveryStatus
 
       const res = await createOrder(orderPayload()).unwrap();
 
+      setPlacedOrderId(res._id);
       dispatch(clearCart());
       toast.success("Order created successfully");
-      navigate(`/order/${res._id}`);
+      // `replace`: the order is placed, so going back should not land on a
+      // checkout that can only bounce to the empty bag.
+      navigate(`/order/${res._id}`, { replace: true });
     } catch (error) {
       toast.error(error?.data?.message || "Failed to place order");
     }
@@ -142,9 +152,10 @@ export function usePayment(cartItems, userAddress, paymentMethod, deliveryStatus
         },
       }).unwrap();
 
+      setPlacedOrderId(order._id);
       dispatch(clearCart());
       toast.success("Payment received — thank you!");
-      navigate(`/order/${order._id}`);
+      navigate(`/order/${order._id}`, { replace: true });
     } catch (error) {
       toast.error(
         error?.data?.message ||
@@ -210,6 +221,7 @@ export function usePayment(cartItems, userAddress, paymentMethod, deliveryStatus
     amountInUSD,
     loadingCreateOrder,
     loadingCheck,
+    placedOrderId,
     handleCashPayment,
     handlePayPalApprove,
     createPayPalOrder,

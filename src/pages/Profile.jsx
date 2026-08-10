@@ -6,10 +6,12 @@ import { toast } from "react-toastify";
 import Transition from "../components/Transition";
 import PageHeader from "../components/PageHeader";
 import AddressForm from "../components/AddressForm";
+import DetailList from "../components/DetailList";
+import EditButton from "../components/EditButton";
 import Spinner from "../components/Spinner";
 import Reveal from "../components/motion/Reveal";
 
-import { logout as logoutAction } from "../redux/slices/authSlice";
+import { logout as logoutAction, setUserInfo } from "../redux/slices/authSlice";
 import { apiSlice } from "../redux/queries/apiSlice";
 import {
   useGetAddressQuery,
@@ -92,7 +94,19 @@ function OrdersTab() {
   );
 }
 
-function DetailsTab() {
+const DETAIL_FIELDS = [
+  { key: "name", label: "Full name", type: "text", autoComplete: "name" },
+  { key: "email", label: "Email", type: "email", autoComplete: "email" },
+  { key: "phone", label: "Phone", type: "tel", autoComplete: "tel" },
+];
+
+/**
+ * Mounted only while editing, so it always seeds from the current `userInfo` —
+ * and abandoning an edit leaves no half-typed values behind to reappear the
+ * next time the form opens.
+ */
+function DetailsForm({ onDone }) {
+  const dispatch = useDispatch();
   const userInfo = useSelector((state) => state.auth.userInfo);
   const [updateUser, { isLoading }] = useUpdateUserMutation();
   const [form, setForm] = useState({
@@ -106,21 +120,23 @@ function DetailsTab() {
   const submit = async (event) => {
     event.preventDefault();
     try {
-      await updateUser(form).unwrap();
+      const updated = await updateUser(form).unwrap();
+      // Merged rather than replaced: the endpoint echoes back only the profile
+      // fields, so assigning it wholesale would drop anything else sign-in put
+      // on the session. Without this the read view below would keep showing the
+      // old values until the next reload.
+      dispatch(setUserInfo({ ...userInfo, ...updated }));
       toast.success("Your details are up to date");
+      onDone();
     } catch (error) {
       toast.error(error?.data?.message || "We could not save those changes");
     }
   };
 
   return (
-    <form onSubmit={submit} className="max-w-lg py-8">
+    <form onSubmit={submit} className="max-w-lg">
       <div className="grid gap-5">
-        {[
-          { key: "name", label: "Full name", type: "text" },
-          { key: "email", label: "Email", type: "email" },
-          { key: "phone", label: "Phone", type: "tel" },
-        ].map((field) => (
+        {DETAIL_FIELDS.map((field) => (
           <div key={field.key}>
             <label htmlFor={field.key} className="field-label">
               {field.label}
@@ -128,6 +144,7 @@ function DetailsTab() {
             <input
               id={field.key}
               type={field.type}
+              autoComplete={field.autoComplete}
               value={form[field.key]}
               onChange={set(field.key)}
               className="field"
@@ -136,19 +153,51 @@ function DetailsTab() {
         ))}
       </div>
 
-      <button type="submit" disabled={isLoading} className="btn btn-primary mt-7">
-        <span className="flex items-center gap-2">
-          {isLoading ? <Spinner className="h-4 w-4" /> : null}
-          Save changes
-        </span>
-      </button>
+      <div className="mt-7 flex flex-wrap items-center gap-3">
+        <button type="submit" disabled={isLoading} className="btn btn-primary">
+          <span className="flex items-center gap-2">
+            {isLoading ? <Spinner className="h-4 w-4" /> : null}
+            Save changes
+          </span>
+        </button>
+        <button type="button" onClick={onDone} disabled={isLoading} className="btn btn-ghost">
+          <span>Cancel</span>
+        </button>
+      </div>
     </form>
+  );
+}
+
+function DetailsTab() {
+  const userInfo = useSelector((state) => state.auth.userInfo);
+  const [editing, setEditing] = useState(false);
+
+  return (
+    <div className="max-w-lg py-8">
+      <div className="flex items-start justify-between gap-6">
+        <p className="max-w-prose text-sm text-ink-muted">
+          The name and contact details we use for your orders.
+        </p>
+        {editing ? null : <EditButton onClick={() => setEditing(true)} />}
+      </div>
+
+      <div className="mt-6">
+        {editing ? (
+          <DetailsForm onDone={() => setEditing(false)} />
+        ) : (
+          <DetailList
+            rows={DETAIL_FIELDS.map((field) => [field.label, userInfo?.[field.key]])}
+          />
+        )}
+      </div>
+    </div>
   );
 }
 
 function AddressTab() {
   const userInfo = useSelector((state) => state.auth.userInfo);
   const { data: address, isLoading } = useGetAddressQuery(userInfo?._id, { skip: !userInfo?._id });
+  const [editing, setEditing] = useState(false);
 
   if (isLoading) {
     return (
@@ -158,13 +207,41 @@ function AddressTab() {
     );
   }
 
+  // With nothing on file there is no resting state to show, so the form is the
+  // whole tab and cancelling it would leave a blank panel — hence no Cancel.
+  const showForm = editing || !address;
+
   return (
     <div className="py-8">
-      <p className="mb-8 max-w-prose text-sm text-ink-muted">
-        We keep one delivery address per account. Update it here and every future order will use
-        the new one.
-      </p>
-      <AddressForm address={address} />
+      <div className="flex items-start justify-between gap-6">
+        <p className="max-w-prose text-sm text-ink-muted">
+          {address
+            ? "We keep one delivery address per account. Update it here and every future order will use the new one."
+            : "We do not have an address for you yet. Add one and every future order will use it."}
+        </p>
+        {showForm ? null : <EditButton onClick={() => setEditing(true)} />}
+      </div>
+
+      <div className="mt-6">
+        {showForm ? (
+          <AddressForm
+            address={address}
+            onSaved={() => setEditing(false)}
+            onCancel={address ? () => setEditing(false) : undefined}
+          />
+        ) : (
+          <DetailList
+            className="max-w-2xl"
+            rows={[
+              ["Governorate", address.governorate],
+              ["City", address.city],
+              ["Block", address.block],
+              ["Street", address.street],
+              ["House", address.house],
+            ]}
+          />
+        )}
+      </div>
     </div>
   );
 }

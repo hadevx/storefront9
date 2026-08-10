@@ -274,3 +274,22 @@
 .Toastify__toast {
   @apply rounded-2xl font-body text-sm;
 }
+
+/* The nav is fixed at top-0 and toasts outrank it on z-index, so the library's
+   default offset would drop them straight onto the logo and the menu, covering
+   it and swallowing clicks. Push them below the bar by retuning the variable
+   the library composes its offset from, rather than overriding `top` — that
+   keeps its safe-area handling intact on notched devices. */
+.Toastify__toast-container--top-right {
+  --toastify-toast-top: calc(
+    var(--nav-h) + max(var(--toastify-toast-offset), env(safe-area-inset-top))
+  );
+}
+
+/* Under 480px the library goes full-bleed and sets `top` from the safe-area
+   inset directly, ignoring the variable above — so the clearance is restated. */
+@media only screen and (max-width: 480px) {
+  .Toastify__toast-container--top-right {
+    top: calc(var(--nav-h) + env(safe-area-inset-top));
+  }
+}

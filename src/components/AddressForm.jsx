@@ -21,7 +21,7 @@ const FIELDS = [
  * customer. Used inline at checkout and on the profile page, so a customer
  * never has to leave the flow to fix a typo in their address.
  */
-export default function AddressForm({ address, onSaved, compact = false }) {
+export default function AddressForm({ address, onSaved, onCancel, compact = false }) {
   const userInfo = useSelector((state) => state.auth.userInfo);
   const { refetch } = useGetAddressQuery(userInfo?._id, { skip: !userInfo?._id });
 
@@ -130,12 +130,19 @@ export default function AddressForm({ address, onSaved, compact = false }) {
         ))}
       </div>
 
-      <button type="submit" disabled={isSaving || !isValid} className="btn btn-primary mt-7">
-        <span className="flex items-center gap-2">
-          {isSaving ? <Spinner className="h-4 w-4" /> : null}
-          {address ? "Update address" : "Save address"}
-        </span>
-      </button>
+      <div className="mt-7 flex flex-wrap items-center gap-3">
+        <button type="submit" disabled={isSaving || !isValid} className="btn btn-primary">
+          <span className="flex items-center gap-2">
+            {isSaving ? <Spinner className="h-4 w-4" /> : null}
+            {address ? "Update address" : "Save address"}
+          </span>
+        </button>
+        {onCancel ? (
+          <button type="button" onClick={onCancel} disabled={isSaving} className="btn btn-ghost">
+            <span>Cancel</span>
+          </button>
+        ) : null}
+      </div>
     </form>
   );
 }

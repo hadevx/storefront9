@@ -23,7 +23,7 @@ createRoot(document.getElementById("root")).render(
             <App />
           </MaintenanceGate>
           <ToastContainer
-            position="bottom-right"
+            position="top-right"
             autoClose={2600}
             hideProgressBar
             closeButton={false}

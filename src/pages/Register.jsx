@@ -46,7 +46,13 @@ export default function Register() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const [form, setForm] = useState({ name: "", email: "", phone: "", password: "" });
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    password: "",
+    confirmPassword: "",
+  });
   const [register, { isLoading }] = useRegisterUserMutation();
 
   const set = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
@@ -61,7 +67,9 @@ export default function Register() {
     }
 
     try {
-      const user = await register(form).unwrap();
+      // confirmPassword is a client-side check only — the API never sees it.
+      const { name, email, phone, password } = parsed.data;
+      const user = await register({ name, email, phone, password }).unwrap();
       dispatch(setUserInfo({ ...user }));
       toast.success("Your account is ready");
       navigate("/", { replace: true });

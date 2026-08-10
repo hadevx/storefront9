@@ -3,11 +3,13 @@ import { Link, Navigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { PayPalButtons, PayPalScriptProvider } from "@paypal/react-paypal-js";
-import { Banknote, CreditCard, Lock, PencilLine } from "lucide-react";
+import { Banknote, CreditCard, Lock } from "lucide-react";
 
 import Transition from "../components/Transition";
 import PageHeader from "../components/PageHeader";
 import AddressForm from "../components/AddressForm";
+import DetailList from "../components/DetailList";
+import EditButton from "../components/EditButton";
 import Spinner from "../components/Spinner";
 import Reveal from "../components/motion/Reveal";
 
@@ -57,11 +59,16 @@ export default function Checkout() {
     amountInUSD,
     loadingCreateOrder,
     loadingCheck,
+    placedOrderId,
     handleCashPayment,
     handlePayPalApprove,
     createPayPalOrder,
   } = usePayment(cartItems, userAddress, method, deliveryStatus);
 
+  // Once an order exists the cart is empty *because* it was ordered, and this
+  // page is only still mounted for the exit wipe — send the customer to the
+  // order, never back to the bag.
+  if (placedOrderId) return <Navigate to={`/order/${placedOrderId}`} replace />;
   if (cartItems.length === 0) return <Navigate to="/cart" replace />;
 
   const busy = loadingCreateOrder || loadingCheck;
@@ -94,14 +101,7 @@ export default function Checkout() {
                   <h2 className="mt-3 text-2xl font-medium tracking-tight">Where it's going</h2>
                 </div>
                 {userAddress && !editingAddress ? (
-                  <button
-                    type="button"
-                    onClick={() => setEditingAddress(true)}
-                    className="flex shrink-0 items-center gap-2 text-sm text-ink-muted"
-                  >
-                    <PencilLine size={14} strokeWidth={1.5} />
-                    <span className="link-wipe">Edit</span>
-                  </button>
+                  <EditButton onClick={() => setEditingAddress(true)} />
                 ) : null}
               </div>
 
@@ -120,25 +120,21 @@ export default function Checkout() {
                     <AddressForm
                       address={userAddress}
                       onSaved={() => setEditingAddress(false)}
+                      onCancel={userAddress ? () => setEditingAddress(false) : undefined}
                       compact
                     />
                   </>
                 ) : (
-                  <dl className="grid gap-px overflow-hidden rounded-card bg-ink-line sm:grid-cols-2">
-                    {[
+                  <DetailList
+                    rows={[
                       ["Governorate", userAddress?.governorate],
                       ["City", userAddress?.city],
                       ["Block", userAddress?.block],
                       ["Street", userAddress?.street],
                       ["House", userAddress?.house],
                       ["Contact", userInfo?.phone || userInfo?.email],
-                    ].map(([label, value]) => (
-                      <div key={label} className="bg-paper px-5 py-4">
-                        <dt className="font-mono text-micro uppercase text-ink-faint">{label}</dt>
-                        <dd className="mt-1.5 truncate text-sm">{value || "—"}</dd>
-                      </div>
-                    ))}
-                  </dl>
+                    ]}
+                  />
                 )}
               </div>
             </div>
